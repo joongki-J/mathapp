@@ -11,20 +11,22 @@ function popup(title,body,cta,action,setup=false){
  $('homeAgain').hidden=false;$('modalIcon').style.backgroundImage='url('+(defense?'mitt':'bat')+'.png)';$('setup').hidden=!setup;$('modalIcon').hidden=!setup;$('modalKicker').textContent=setup?'이한이의 홈런 리그':inning+'회 '+(defense?'말':'초')+'  ·  '+runs+' 대 '+away
  modal(title,body,cta,action,setup)
 }
-function start(){
+function start(){lastType=-1;
  try{ac=ac||new AudioContext();ac.resume()}catch{}
  started=true;level=chosen;inning=1;defense=false;turn=runs=away=outs=streak=halfRuns=0;bases=[];deck=[];review=[];stats={hits:0,hr:0,catches:0,k:0};runline=[[0,0],[0,0]];newBatter()
 }
 function board(){
+ $('bags').innerHTML=[1,2,3].map(i=>'<i class="'+(bases.includes(i)?'on':'')+'"></i>').join('')
+
  $('app').classList.toggle('defense',defense);$('ourScore').textContent=runs;$('theirScore').textContent=away
  $('inning').textContent=inning+'회 '+(defense?'말':'초')+' / 2회';$('phase').textContent=defense?'이한이 수비':'이한이 공격'
  $('progress').textContent=['연습','실전','프로'][skill]+' · '+(turn+1)+'번 타자'
  $('outs').innerHTML='아웃 '+[1,2,3].map(i=>'<i class="dot '+(outs>=i?'on':'')+'"></i>').join(' ')
- $('count').textContent=defense?'수비  ·  '+outs+'아웃':'볼 '+B+'   스트라이크 '+S
+ $('count').textContent='볼 '+B+'   스트라이크 '+S
  $('bases').innerHTML=[1,2,3].map(i=>'<i class="base b'+i+(bases.includes(i)?' occupied':'')+'"></i>').join('')
  $('near').src=defense?'mitt.png':'bat.png';$('far').src=defense?'redbat.png':'rival.png'
 }
-function clean(){$('guide').replaceChildren();$('zone').classList.remove('now');cancelAnimationFrame(frame);clearTimeout(delayTimer);anim++;orb.style.display=shadow.style.display='none';next.classList.remove('clock');field.className='stadium';$('near').style.left='';$('toast').classList.remove('show');$('runners').replaceChildren();window.speechSynthesis?.cancel()}
+function clean(){$('meter').className='';$('radar').textContent='';$('zone').replaceChildren();$('guide').replaceChildren();$('zone').classList.remove('now');cancelAnimationFrame(frame);clearTimeout(delayTimer);anim++;orb.style.display=shadow.style.display='none';next.classList.remove('clock');field.className='stadium';$('near').style.left='';$('toast').classList.remove('show');$('runners').replaceChildren();window.speechSynthesis?.cancel()}
 function newBatter(){clean();B=S=0;state='quiz';$('app').classList.toggle('sport',only);$('practice').hidden=only;controls.hidden=true;board();if(only)beginAtBat();else quiz()}
 function buttons(items){controls.hidden=false;controls.replaceChildren();for(let [title,hint,fn] of items){let b=document.createElement('button');b.innerHTML=art(title)+'<span>'+title.replace(/^[↙↓↘] /,'')+'</span>';b.setAttribute('aria-label',title+' '+hint);b.onclick=()=>{if(!paused&&b.isConnected)fn()};controls.append(b)}}
 function info(title,feedback,cap){$('prompt').textContent=title;$('feedback').textContent=feedback;$('caption').textContent=cap}
@@ -34,8 +36,8 @@ function beginAtBat(){
  clean();$('practice').hidden=true;state='ready';$('app').classList.add('sport');board()
  if(defense){
  info('공을 던져 봐!','타구가 날아오는 쪽을 빠르게 눌러 줘!','왼쪽 · 가운데 · 오른쪽')
- buttons([['직구','빠른 땅볼',()=>launch(0)],['커브','휘는 타구',()=>launch(1)],['체인지업','느린 뜬공',()=>launch(2)]])
- action('구종을 고르면 투구 시작');say('던질 공을 골라 줘. 공이 오면 화살표를 눌러!')
+ buttons([['직구','빠른 땅볼',()=>aim(0)],['커브','휘는 타구',()=>aim(1)],['체인지업','느린 뜬공',()=>aim(2)]])
+ action('던질 공을 골라 줘');say('던질 공을 골라 줘!')
  }else{
  field.classList.add('batting');info('공이 노란 칸에 오면 쳐!', '높거나 낮은 공은 가만히 보내면 볼이야.','공을 끝까지 봐!')
  buttons([['가볍게','맞히기 쉬워',()=>swing(false)],['힘껏','홈런 도전',()=>swing(true)]])
@@ -54,12 +56,15 @@ function pitch(){
  flight={time,wind,strike,kind,dy,dx};info('노란 칸을 잘 봐!','공이 밖으로 빠지면 누르지 마.','투수 준비 중')
  action('투구 중  ·  한 번만 휘두를 수 있어')
  $('far').animate([{transform:'rotate(0)'},{transform:'rotate(-18deg) translateY(-10%)'},{transform:'rotate(12deg)'},{transform:'none'}],{duration:wind+180})
+ $('zone').innerHTML='<i class="ring"></i>'
+ let ring=$('zone').firstElementChild
  let released=false
  clock(wind+time+cfg().window,(p,dt)=>{
  if(dt<wind)return
- if(!released){released=true;tone(480,.15,130);$('caption').textContent='지금은 '+['직구','커브','체인지업'][kind]+'!'}
+ if(!released){released=true;$('radar').textContent=['직구','커브','체인지업'][kind]+'\n'+Math.round(129*cfg().speed/time)+' km/h';tone(480,.15,130);$('caption').textContent='지금은 '+['직구','커브','체인지업'][kind]+'!'}
  $('zone').classList.toggle('now',strike&&Math.abs(dt-wind-time)<cfg().window);let u=(dt-wind)/time,t=Math.min(1,u),bend=kind===1?Math.sin(t*Math.PI)*20:0
- ball(50+dx*t+bend,53+20*u*u+dy*t*t-6*Math.sin(t*Math.PI),.42+.8*t,60+32*t)
+ ring.style.transform='scale('+(1+1.6*(1-t))+')'
+ ball(50+dx*t+bend,49+24*u*u+dy*t*t-5*Math.sin(t*Math.PI),.32+.95*t,60+32*t)
  },()=>countPitch(strike?'스트라이크':'볼'))
 }
 function swing(power){
@@ -71,7 +76,7 @@ function swing(power){
  let grade=dist/limit,n=power?(grade<.4?4:grade<.7?3:2):(grade<.34?2:1)
  finishPlay(n,['','안타!','2루타!','3루타!','홈런!'][n],delta<0?-1:1)
 }
-function countPitch(type,hint=''){$('zone').classList.remove('now');
+function countPitch(type,hint=''){$('zone').replaceChildren();$('zone').classList.remove('now');
  cancelAnimationFrame(frame);anim++;state='result';orb.style.display=shadow.style.display='none'
  if(type==='볼')B++;else if(type!=='파울'||S<2)S++
  if(B===4)return finishPlay(-1,'볼넷!')
@@ -81,16 +86,44 @@ function countPitch(type,hint=''){$('zone').classList.remove('now');
  say(type+'. '+hint+' 다음 공!');action('다음 공  ▶',()=>{beginAtBat();pitch()})
 }
 let lane,air,receive,force
-function launch(type){
+let lastType=-1,aimStart=0
+function aim(type){
+ if(state!=='ready')return
+ state='aim';aimStart=performance.now()
+ $('meter').className='live'
+ info('초록색에서 눌러!','가운데를 노려 봐!','투구')
+ say('초록색에서 던져!')
+ function position(){return .5-.5*Math.cos((performance.now()-aimStart)*Math.PI/[1700,1170,820][skill])}
+ function move(){if(state!=='aim')return;$('meter').firstElementChild.style.left='calc('+position()*100+'% - 3px)';frame=requestAnimationFrame(move)}
+ move()
+ buttons([['⚾ 던져!','',()=>{if(state!=='aim')return;cancelAnimationFrame(frame);$('meter').className='';state='ready';launch(type,Math.abs(position()-.5))}]])
+}
+function duel(type,error){
+ let repeated=type===lastType;lastType=type
+ let roll=Math.random(),strike=error<.17,wide=error>.36
+ if(wide&&roll<.84){B++;if(B===4)finishPlay(-1,'볼넷!');else again('볼');return true}
+ if(roll<(strike?(repeated?.32:.68):.15)){
+ S++;if(S===3)finishPlay(0,'삼진 아웃!');else again(strike?'스트라이크!':'헛스윙!');return true
+ }
+ if(!strike&&!wide&&roll>.87){finishPlay(4,'상대 홈런!');return true}
+ return false
+}
+function again(label){
+ state='result';orb.style.display=shadow.style.display='none';board();flash(label)
+ info(label,'다른 공도 던져 봐!','다음 공');say(label+' 다음 공!');action('다음 공 ▶',beginAtBat)
+}
+function launch(type,error){
  if(state!=='ready')return
  state='wind';controls.hidden=true;action('투구 중');tone(510,.19,150)
  info('타구 방향을 잘 봐!','공이 날아오는 쪽을 눌러 줘.','곰돌이 타석')
- clock(650,t=>ball(43+7*t,80-30*t-Math.sin(Math.PI*t)*12,.9-t*.45),()=>{
+ $('radar').textContent=['직구','커브','체인지업'][type]+'\n'+([146,121,111][type]+rnd(6))+' km/h'
+ clock([610,810,950][type],t=>ball(43+7*t+error*24*t+(type===1?13*Math.sin(t*Math.PI):0),80-30*t-Math.sin(Math.PI*t)*12,.9-t*.45),()=>{
+ if(duel(type,error))return
  tone(800,.1,95);$('far').animate([{transform:'rotate(-15deg)'},{transform:'rotate(25deg)'},{transform:'none'}],{duration:340})
  lane=rnd(3);air=type===2?Math.random()<.7:Math.random()<.18;state='catch';let duration=cfg().catch*(type===0?.9:type===2?1.08:1)
  info(air?'뜬공을 잡아!':'땅볼을 막아!','공이 어디로 올까? 한 번만 골라 봐. ',air?'뜬공':'땅볼')
  buttons(['↙ 왼쪽','↓ 가운데','↘ 오른쪽'].map((title,i)=>[title,'잡기',()=>catchAt(i)]))
- markers();receive=duration;action('포구 시간');next.classList.add('clock')
+ say("공이 오는 쪽을 눌러!");markers();receive=duration;action('포구 시간');next.classList.add('clock')
  clock(duration,t=>{let x=50+(lane-1)*33*t+(type===1?Math.sin(t*Math.PI)*13:0),y=49+35*t
  ball(x,y-(air?39*Math.sin(t*Math.PI):Math.abs(Math.sin(t*8))*6),.43+.82*t,y+5);next.style.setProperty('--left',100*(1-t)+'%')},()=>finishPlay(2,'타구가 빠졌어! 2루타'))
  })
@@ -136,7 +169,11 @@ function finishPlay(n,label,dir=1){$('zone').classList.remove('now');$('guide').
  cancelAnimationFrame(frame);anim++;state='result';locked=true;turn++;next.classList.remove('clock');controls.hidden=true;orb.style.display=shadow.style.display='none'
  let points=0;if(n===0)outs++;else{points=advanceRunners(n);if(!defense&&n>0){stats.hits++;if(n===4)stats.hr++}}
  if(points)label+=' +'+points+'점'
- if(!defense&&n>0){tone(980,.115,95);let h=n===4?78:45;clock(810,t=>ball(50+dir*t*36,73-h*t-18*Math.sin(t*Math.PI),1.1-.85*t,89-55*t),()=>{orb.style.display=shadow.style.display='none'})}
+ if(!defense&&n>0){
+ field.classList.remove('batting')
+ $('radar').textContent=(n===4?'홈런  ':'타구  ')+([0,54,82,101,119][n]+rnd(12))+' m'
+ field.querySelector('svg').animate([{transform:'scale(1.38)',transformOrigin:'50% 75%'},{transform:'scale(1)'}],{duration:740})
+ tone(980,.115,95);let h=n===4?78:45;clock(810,t=>ball(50+dir*t*36,73-h*t-18*Math.sin(t*Math.PI),1.1-.85*t,89-55*t),()=>{orb.style.display=shadow.style.display='none'})}
  if(points)cheer();else tone(n?515:210,.17,n?820:100)
  if(!only&&streak>=3&&level<2){level++;streak=0}
  board();$('progress').textContent=turn+'번 타자';flash(label);let change=outs>=3||halfRuns>=5
@@ -149,14 +186,14 @@ function endGame(){
  popup(title,'<span class="summary">이한이 '+runs+'  대  '+away+' 곰돌이</span>안타 '+stats.hits+'개 · 홈런 '+stats.hr+'개 · 포구 '+stats.catches+'개'+(review.length?'<br>다시 볼 단어 · '+review.slice(0,3).join(' '):''),'한 경기 더!  ▶',start,false);$('modalIcon').hidden=false
 }
 $('help').onclick=()=>{
- paused=true;let restart=['pitch','wind','catch','throw','sending'].includes(state)
+ paused=true;let restart=['aim','pitch','wind','catch','throw','sending'].includes(state)
  if(restart)clean()
  popup('잠깐 쉬자!','⚾　'+runs+' 대 '+away+'　🧤','▶  계속하기',()=>{paused=false;if(restart||state==='quiz'&&ready)beginAtBat()})
 }
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('sound').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기');if(!sound)window.speechSynthesis?.cancel();else if(state==='quiz')speakPrompt();else tone(500)}
 $('replay').onclick=()=>{speakPrompt();$('feedback').textContent='단어 힌트 · '+current.name}
 const pen=$('practice').onclick;$('practice').onclick=()=>{if(!only&&state==='quiz'&&!ready)pen()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&['pitch','wind','catch','throw','sending'].includes(state))$('help').click()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&['aim','pitch','wind','catch','throw','sending'].includes(state))$('help').click()})
 const home=$('overlay'),guide=$('guide')
 const defaultSet={l:0,d:1,mode:'mix'}
 function savePrefs(){try{localStorage.setItem('ihanPrefs',JSON.stringify({l:chosen,d:skill,mode:only?'game':'mix'}))}catch{}}
@@ -167,7 +204,7 @@ function goHome(){clean();paused=false;started=false;state='menu';home.classList
 $('playNow').onclick=()=>{home.classList.remove('home');home.classList.add('hidden');start()}
 $('settings').onclick=()=>{home.classList.remove('home');popup('보호자 설정','야구 속도와 한글 단계를 고르세요.','저장하고 돌아가기',()=>{savePrefs();goHome()},true);$('modalKicker').textContent='이한이의 한글 야구장';$('homeAgain').hidden=true}
 $('homeAgain').onclick=goHome
-function art(title){
+function art(title){if(title.includes('던져'))return '';
  let bat='<g transform="rotate(40 40 40)"><path d="M40 69V12" stroke="#893e16" stroke-width="12" stroke-linecap="round"/><path d="M40 65V10" stroke="#ffbc59" stroke-width="8" stroke-linecap="round"/><path d="M40 39V10" stroke="#ffdf94" stroke-width="15" stroke-linecap="round"/><path d="M34 69H46" stroke="#703614" stroke-width="5" stroke-linecap="round"/></g>'
  let ball='<circle cx="52" cy="43" r="17" fill="#fff" stroke="#bccbe0" stroke-width="2"/><path d="M42 30q10 13 0 26m20-26q-10 13 0 26" stroke="#e95045" stroke-width="2.5" stroke-dasharray="3 2" fill="none"/>'
  let i=['직구','커브','체인지업'].indexOf(title),d=['↙ 왼쪽','↓ 가운데','↘ 오른쪽'].indexOf(title)
