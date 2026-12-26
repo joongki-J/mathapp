@@ -1,0 +1,55 @@
+:root{--navy:#0b1738;--line:#ffffff2e;--gold:#ffc72e;--kid:#2563d9;--bear:#c2333b;--u:min(1vw,.62vh)}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--navy);color:#fff;font-family:'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid #7cd0ff;outline-offset:3px}
+#scene{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* 중계 화면 점수판 */
+#top{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+body:not([data-mode=play]) #top{display:none}
+#bug{display:grid;grid-template:1fr 1fr/auto auto auto auto;background:#081230ee;border-radius:9px;overflow:hidden;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 14px #0007}
+.side{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 0 10px;height:27px}.side b{background:#0004;height:100%;min-width:34px;display:grid;place-items:center;font-size:20px;font-variant-numeric:tabular-nums}
+.kid{background:var(--kid);grid-area:1/1}.bear{background:var(--bear);grid-area:2/1}
+.when{grid-area:1/2/3/3;display:grid;place-content:center;gap:5px;text-align:center;padding:0 10px;font-size:14px}.when span{color:var(--gold);font-size:14px}
+.diamond{grid-area:1/3/3/4;position:relative;width:46px}.diamond i{position:absolute;width:14px;height:14px;transform:rotate(45deg);background:#ffffff30;border-radius:2px}.diamond i.on{background:var(--gold);box-shadow:0 0 9px var(--gold)}#b2{left:16px;top:10px}#b3{left:4px;top:23px}#b1{left:28px;top:23px}
+.count{grid-area:1/4/3/5;display:grid;align-content:center;gap:7px;padding:0 11px 0 7px;font-size:13px}.count p{display:flex;gap:4px;align-items:center}.count span{display:flex;gap:3px}.count i{width:10px;height:10px;border-radius:50%;background:#ffffff30}.count i.on{background:var(--gold)}.count .o i.on{background:#ff5148}
+#tools{display:flex;gap:7px;pointer-events:auto}#tools button{width:46px;height:46px;border-radius:50%;background:#081230c9;font-size:18px;font-weight:900}
+/* 글자 고르기 */
+#quiz{position:fixed;left:0;right:0;bottom:0;padding:60px 12px max(20px,calc(env(safe-area-inset-bottom) + 10px));display:grid;justify-items:center;gap:calc(var(--u)*3.6);background:linear-gradient(transparent,#060d24d9 34%);transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.9,.3,1),visibility 0s .32s;pointer-events:none}
+#quiz.open{transform:none;visibility:visible;transition-delay:0s}#quiz>*{pointer-events:auto}
+#card{display:flex;align-items:center;gap:calc(var(--u)*2.6);background:#fff;color:#10224f;border-radius:calc(var(--u)*5);padding:calc(var(--u)*1.6) calc(var(--u)*4);box-shadow:0 6px 20px #0006}
+#icon{font-size:calc(var(--u)*14);line-height:1.1}#word{display:flex;gap:calc(var(--u)*1);font-weight:900;font-size:calc(var(--u)*11.5);line-height:1}
+#word>*{width:1.24em;height:1.24em;display:grid;place-items:center;border-radius:.2em}#word .open{background:var(--gold)}#word .blank{border:.07em dashed #f08a00;background:#fff4d2}.ear{font-size:calc(var(--u)*5.4)}
+#balls{display:flex;justify-content:center;gap:calc(var(--u)*3.4)}
+.ball{--d:calc(var(--u)*27);width:var(--d);height:var(--d);border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 36% 26%,#fff 30%,#efece4 62%,#b9b5ac);color:#0f2352;box-shadow:0 calc(var(--u)*1.6) calc(var(--u)*4) #000a;transition:transform .18s,opacity .25s;font-weight:900}
+#balls:has(:nth-child(4)) .ball{--d:calc(var(--u)*21.5)}#balls:has(:nth-child(4)){gap:calc(var(--u)*2.2)}
+.ball:before,.ball:after{content:'';position:absolute;width:86%;height:100%;top:0;border-radius:50%;border:calc(var(--u)*.9) dotted #d8383c}.ball:before{right:82%}.ball:after{left:82%}
+.ball span{font-size:calc(var(--d)*.55);line-height:1}.ball:active{transform:scale(.93)}
+.ball:disabled{opacity:.28}.ball.picked{opacity:1}.ball.right{transform:scale(1.13);box-shadow:0 0 0 calc(var(--u)*1.5) #5ee06f,0 0 40px #5ee06f}.ball.wrong{opacity:.45}.ball.hint{opacity:1;box-shadow:0 0 0 calc(var(--u)*1.4) var(--gold);animation:nod 1s infinite}
+@keyframes nod{50%{transform:translateY(-7%) scale(1.04)}}
+/* 타격 타이밍 */
+#ring{position:fixed;width:0;height:0}#ring i{position:absolute;--w:calc(84px*var(--s));width:var(--w);height:var(--w);translate:-50% -50%;border-radius:50%;border:6px solid #fff;box-shadow:0 0 12px #0006}#ring span{position:absolute;transform:translate(-50%,58px);font-size:44px;font-weight:900;white-space:nowrap;-webkit-text-stroke:8px #0b1738;paint-order:stroke fill}#ring.now i{border-color:var(--gold);box-shadow:0 0 30px var(--gold)}#ring.now span{color:var(--gold)}#ring.hit i{border-color:#5ee06f;background:#5ee06f55}
+/* 판정 자막 */
+#shout{position:fixed;left:0;right:0;top:21%;text-align:center;font-weight:900;font-size:min(15vw,13vh);letter-spacing:-.05em;line-height:1.1;opacity:0;pointer-events:none;-webkit-text-stroke:.16em #0b1738;paint-order:stroke fill;transform:skewX(-7deg)}
+#shout.go{animation:shout 1.75s both}#shout.huge{color:var(--gold);font-size:min(27vw,24vh)}#shout.calm{font-size:min(11vw,10vh);color:#dbe6ff}
+@keyframes shout{0%{opacity:0;transform:skewX(-7deg) scale(1.5)}12%{opacity:1;transform:skewX(-7deg)}82%{opacity:1;transform:skewX(-7deg)}100%{opacity:0;transform:skewX(-7deg)}}
+#change{position:fixed;inset:0;display:grid;align-items:center;pointer-events:none}#change>div{height:min(38vh,62vw);display:flex;align-items:center;justify-content:center;gap:3vw;background:var(--kid);border-block:6px solid #fff;animation:wipe 2.9s both}body[data-half=defense] #change>div{background:#0d7a5b}#change img{height:112%;align-self:flex-end}#change small{display:block;font-size:min(7vw,6vh);font-weight:800}#change strong{font-size:min(19vw,17vh);line-height:1.05;font-weight:900;letter-spacing:-.05em}
+@keyframes wipe{0%{clip-path:inset(0 100% 0 0)}14%,86%{clip-path:inset(0)}100%{clip-path:inset(0 0 0 100%)}}
+/* 처음 화면 */
+#home,#end{position:fixed;inset:0;display:none;pointer-events:none}#home>*,#end>*{pointer-events:auto}body[data-mode=home] #home{display:block;background:linear-gradient(#060d24cc,transparent 34% 66%,#060d24cc)}
+#home h1{position:absolute;top:max(7vh,calc(env(safe-area-inset-top) + 20px));left:0;right:0;text-align:center;font-size:min(17vw,14vh);line-height:1.05;font-weight:900;letter-spacing:-.06em;text-shadow:0 5px 24px #000a}#home small{display:block;font-size:.42em;letter-spacing:-.02em;color:var(--gold)}
+#play,.main{background:var(--gold);color:#1a1f36;font-weight:900;border-radius:99px;box-shadow:0 6px 0 #c4820b}#play:active,.main:active{transform:translateY(4px);box-shadow:0 2px 0 #c4820b}
+#play{position:absolute;left:50%;bottom:max(12vh,90px);translate:-50% 0;font-size:min(12vw,9.5vh);padding:.32em 1em .36em;display:flex;align-items:center;gap:.35em;white-space:nowrap}#play i{border-left:.62em solid #d8343a;border-block:.4em solid transparent}
+#gear{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));translate:-50% 0;padding:12px 18px;font-size:15px;font-weight:700;color:#dbe6ff}
+/* 경기 끝 */
+body[data-mode=over] #end{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:max(24px,calc(env(safe-area-inset-top) + 14px)) 16px max(22px,env(safe-area-inset-bottom));background:linear-gradient(#060d24b0,transparent 26% 44%,#060d24e6 66%);text-align:center}
+#end h2{font-size:min(11vw,9vh);font-weight:900;letter-spacing:-.05em;text-shadow:0 3px 14px #000c}#endScore{font-size:22px;font-weight:700;margin-bottom:auto;text-shadow:0 2px 10px #000c}#endScore b{font-size:42px;margin:0 6px}
+.chips{max-width:640px}.chips h3{font-size:15px;color:#c9d7fa;margin-bottom:6px}.chips div{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-height:19vh;overflow:auto}.chips button{background:#fff;color:#10224f;font-weight:800;font-size:19px;border-radius:12px;padding:7px 11px;min-height:44px}.chips i{font-style:normal;margin-right:5px}.chips.more button{background:#ffeab0}
+.main{font-size:28px;padding:13px 44px;margin:4px 0 6px}.row{display:flex;gap:10px;justify-content:center}.row button{background:#ffffff24;border-radius:16px;font-weight:800;font-size:17px;padding:13px 17px;min-height:50px}
+/* 쉬기·설정·쓰기 */
+.sheet{position:fixed;inset:0;background:#060d24b8;display:grid;place-items:center;padding:14px;overflow:auto}.sheet>div{background:#16285c;border-radius:26px;padding:24px 20px;width:min(100%,440px);display:grid;gap:14px;text-align:center}.sheet h2{font-size:29px;font-weight:900;letter-spacing:-.04em}.sheet h3{font-size:15px;text-align:left;color:#c9d7fa;margin-bottom:-6px}.sheet .main{justify-self:center}
+.pick{display:flex;gap:7px}.pick button{flex:1;background:#ffffff1c;border-radius:13px;padding:10px 3px;min-height:52px;font-weight:800;font-size:15px}.pick small{display:block;font-weight:600;font-size:12px;margin-top:3px;opacity:.85}.pick .sel{background:var(--gold);color:#1a1f36}
+#padBox{position:relative;width:min(100%,46vh);aspect-ratio:1;margin:auto;background:#fff;border-radius:20px;overflow:hidden}#guide{position:absolute;inset:0;display:grid;place-items:center;color:#d3dbec;font-weight:900;font-size:min(68vw,36vh);line-height:1}#pad{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#fail{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:var(--navy);font-size:20px;line-height:1.6;z-index:9}
+@media(orientation:landscape){#home h1{right:46%;top:14vh;font-size:min(9.5vw,20vh)}#play{left:27%;bottom:20vh;font-size:min(7vw,13vh)}#gear{left:27%}:root{--u:min(.62vw,1.05vh)}#quiz{grid-auto-flow:column;justify-content:center;align-items:center;gap:calc(var(--u)*6);padding-top:46px}.ball{--d:calc(var(--u)*22)}#balls:has(:nth-child(4)) .ball{--d:calc(var(--u)*19)}#shout{top:17%}}
+@media(orientation:landscape) and (max-height:520px){.sheet>div{padding:14px 18px;gap:8px;width:min(100%,560px)}.sheet h2{font-size:21px}.pick button{min-height:40px;padding:5px}.main{font-size:21px;padding:8px 34px}#end h2{font-size:30px}body[data-mode=over] #end{gap:5px}#endScore b{font-size:28px}}
