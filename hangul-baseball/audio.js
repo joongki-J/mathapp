@@ -35,3 +35,5 @@ export function say(...lines) {
   if (!on || !window.speechSynthesis) return; hush()
   for (const s of lines) { const u = new SpeechSynthesisUtterance(s); u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = .85; u.pitch = 1.1; speechSynthesis.speak(u) }
 }
+// 한국어 목소리가 있어야 '듣고 찾기'를 낸다
+export const canSpeak = () => on && !!voice

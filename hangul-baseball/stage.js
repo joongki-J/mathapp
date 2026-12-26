@@ -1,6 +1,6 @@
 // 3D 야구장과 경기 연출. 한글 문제나 점수 규칙은 모르고, 시키는 장면만 보여 준다.
 import * as T from './vendor/three.module.min.js'
-import { Player, makeKit, dress, pose, PITCH, RELEASE, STANCE, SWING, CONTACT, READY, CROUCH, LEAD, CHEER, THROW } from './player.js'
+import { Player, makeKit, dress, pose, PITCH, RELEASE, STANCE, SWING, CONTACT, READY, CROUCH, LEAD, CHEER, THROW } from './player.js?v=6'
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, u) => a + (b - a) * u
@@ -156,6 +156,8 @@ export function createStage(canvas) {
   function fieldTo(man, spot, speedRun, onReach) { man.busy = true; man.run([spot], speedRun, onReach) }
   const dirPoint = (deg, dist, y = 0) => { const a = deg * Math.PI / 180; return V(Math.sin(a) * dist, y, -Math.cos(a) * dist) }
 
+  function stance() { const w = STANCE.slice(); batter.play(t => { w.set(STANCE); const s = Math.sin(t * 2.6); w[1] += s * .012; w[22] += s * .018; w[24] += s * .07; w[26] += Math.cos(t * 2.6) * .07; return w }, 0) }
+
   const api = {
     paused: false, star: null, sound() { }, cheer(x) { shared.joy.value = Math.max(shared.joy.value, x) }, wait, burst,
     step, render: () => renderer.render(scene, camera),
@@ -172,27 +174,53 @@ export function createStage(canvas) {
       const last = batter; batter = null
       for (let b = 1; b <= 3; b++) { if (on[b] && !bases[b]) bases[b] = spare(); if (bases[b]) standOn(bases[b], b) }
       batter = hitters.slice(hitters.indexOf(last) + 1).concat(hitters).find(h => !bases.includes(h)); batter.bat.visible = true; batter.root.visible = true; batter.reach = null; batter.pos.copy(BOX)
-      const waggle = STANCE.slice(); batter.play(t => { for (let i = 0; i < 27; i++) waggle[i] = STANCE[i]; const s = Math.sin(t * 2.6); waggle[1] += s * .012; waggle[22] += s * .018; waggle[24] += s * .07; waggle[26] += Math.cos(t * 2.6) * .07; return waggle }, 0)
+      stance()
       api.star = batter; api.kidBats = kidBats; setShot(kidBats ? 'bat' : 'mound'); hitters.forEach(h => h.update(0)); for (const k in men) men[k].update(0)
     },
-    /* 투구. result: take(지켜봄) | miss(헛스윙) | hit(맞힘). 홈에 도착하면 끝난다.
-       onNear 는 공이 가까워져 '톡' 할 수 있을 때 불린다 */
-    async pitch({ letter, result, onNear }) {
-      const kid = api.kidBats, p = men.p, T1 = kid ? 1.25 : .82; paintBall(letter); setShot(kid ? 'batPitch' : 'moundPitch', false, 3)
+    // 같은 타자에게 다음 공을 던질 준비
+    ready() {
+      speed = 1; ballMode = null; ball.visible = trail.visible = false; men.p.pos.copy(SPOT.p); men.p.hold(PITCH[0][1], 0, 0); men.c.reach = null; men.c.hold(CROUCH, Math.PI, 0); stance()
+      setShot(api.kidBats ? 'bat' : 'mound'); men.p.update(0); men.c.update(0); batter.update(0)
+    },
+    /* 투구 하나. 결과(hit 맞힘 · foul 파울 · miss 헛스윙 · take 지켜봄)를 돌려준다.
+       judge: 공이 홈에 왔을 때와 지나간 직후에 불러 결과를 묻는 함수(아이가 칠 때) / result: 정해진 결과(아이가 던질 때)
+       style: 0 직구 · 1 커브 · 2 느린 공, time: 날아오는 시간, slow: 가까이 왔을 때의 느린 화면 배율, wild: 존을 벗어난 공 */
+    async pitch({ letter, judge, result, style = 0, time, slow = 1, wild = false, onNear }) {
+      const kid = api.kidBats, p = men.p; paintBall(letter); setShot(kid ? 'batPitch' : 'moundPitch', false, 3)
       p.animate(PITCH, 0, () => { p.rebase(.05, 1.36); p.pos.y = .16; p.hold(READY, 0, .3) }); carry(p); ballFaces = true; ballSize = .06
       await wait(RELEASE); api.sound('throw')
-      const start = ball.position.clone(), end = result === 'hit' ? PLATE.clone() : V(.1, .82, 1.0), reach = result === 'hit' ? T1 : T1 * 1.05
+      const start = ball.position.clone(), off = wild ? (Math.random() < .5 ? -.62 : .68) : 0, home = PLATE.clone().add(V(off, wild ? -.2 : 0, 0)), mitt = V(.1 + off * 1.1, wild ? .62 : .82, .86)
       trail.visible = !kid; trailPos.fill(-99)
-      let t = 0; ballMode = dt => { t += dt; const u = Math.min(1, t / reach); ball.position.lerpVectors(start, end, u); ball.position.y += 4 * (kid ? .42 : .25) * u * (1 - u); ballSize = kid ? lerp(.17, .115, u) : lerp(.075, .1, u) }
-      contactAt = now + T1
-      if (result !== 'take') after(T1 - CONTACT, () => batter.animate(SWING))
-      if (onNear) after(T1 - .62, () => { onNear(); speed = .55 })
-      if (result !== 'hit') { men.c.reach = null; after(reach - .3, () => { men.c.reach = V(.1, .82, .86) }) }
-      await wait(reach)
-      speed = 1
-      if (result === 'hit') { shake = .05; api.sound('bat') }
-      else { api.sound('mitt'); ballMode = null; ball.position.copy(men.c.reach); ballSize = .05; if (result === 'miss') { api.cheer(.8); men.p.hold(CHEER, 0, .2); } await wait(.25) }
+      const arc = [.3, .5, .85][style], bend = style === 1 ? .75 : 0
+      let t = 0; ballMode = dt => {
+        t += dt; const u = Math.min(1, t / time)
+        if (t <= time) { ball.position.lerpVectors(start, home, u); ball.position.y += 4 * arc * u * (1 - u); ball.position.x += bend * 4 * u * u * (1 - u) } else ball.position.lerpVectors(home, mitt, Math.min(1, (t - time) / .09))
+        ballSize = kid ? lerp(.17, .115, u) : lerp(.075, .1, u)
+      }
+      contactAt = now + time
+      if (result && result !== 'take') after(time - CONTACT, () => batter.animate(SWING))
+      if (onNear) after(time - .62, () => { onNear(); speed = slow })
+      after(time - .22, () => { men.c.reach = mitt })
+      await wait(time)
+      const out = result || judge(false)
+      if (out === 'hit' || out === 'foul') { speed = 1; men.c.reach = null; shake = .05; api.sound('bat'); return out }
+      await wait(.09); speed = 1; api.sound('mitt'); ballMode = null; ball.position.copy(mitt); ballSize = .05; trail.visible = false
+      await wait(.3); return result || judge(true)
     },
+    // 아이가 방망이를 휘두른다. meet 이면 공과 만나는 순간에 맞춰 동작을 시작한다
+    swing(meet) { batter.animate(SWING); batter.clock = meet ? CONTACT - (contactAt - now) : .1 },
+    async foul() {
+      const side = Math.random() < .5 ? -1 : 1; ballFaces = false; ballSize = .1; trail.visible = true; trailPos.fill(-99)
+      fly([{ to: V(side * 24, 5, api.kidBats ? -14 : 6), time: 1.2, high: 9 }], () => { ball.visible = trail.visible = false }); await wait(.75)
+    },
+    // 볼넷: 타자가 1루로 걸어 나가고 밀리는 주자만 움직인다
+    async walk() {
+      let i = 0; while (i < 3 && (i === 0 || bases[i])) i++; if (i === 3 && bases[3]) i = 4
+      for (let b = i - 1; b >= 1; b--) if (bases[b]) advance(bases[b], b, b + 1, 5)
+      advance(batter, 0, 1, 5); setShot('first'); await wait(2.6)
+    },
+    time: () => now,
+    joyful() { men.p.hold(CHEER, 0, .2); api.cheer(.8) },
     timeToContact: () => contactAt - now,
     project(v = PLATE) { const q = v.clone().project(camera); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H] },
 
